@@ -24,6 +24,7 @@ svg{animation:fade 3s ease-in-out infinite alternate}@keyframes fade{from{opacit
 #radar{width:110px;height:110px;margin:20px auto;border-radius:50%;border:3px solid #ffc53d;background:conic-gradient(transparent 70%,#ffc53dcc);animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
 #snd{position:fixed;right:10px;bottom:10px;font-size:1rem}
+#go{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;font-size:2rem;background:#0b143499;cursor:pointer;z-index:5}
 h1{font-size:clamp(2rem,7vw,3.5rem);padding-top:12px}
 </style>
 </head>
@@ -34,7 +35,8 @@ h1{font-size:clamp(2rem,7vw,3.5rem);padding-top:12px}
 <div id="end"><h2>Santa not found</h2><h3>Oh no! Santa got lost in the snow!</h3>
 <svg viewBox="0 0 200 80" width="240" aria-hidden="true" fill="#fff"><path d="M20 45h50q-2 20-20 20H35Q18 62 20 45zM15 70h62q10-2 8-12" stroke="#fff" stroke-width="3"/><circle cx="46" cy="32" r="13"/><path d="M36 24l18-18 4 18z"/><circle cx="54" cy="6" r="4"/><ellipse cx="130" cy="48" rx="22" ry="11"/><circle cx="158" cy="32" r="8"/><path d="M145 45l12-12M115 55v18M128 58v15M142 56l8 17M157 24l-6-14M160 24l9-12M75 50h35" stroke="#fff" stroke-width="3"/></svg><br>
 <button id="again">Play again</button></div>
-<div id="radar"></div><button id="snd">🔔 Sound</button>
+<div id="radar"></div><div id="go">🎅 Tap anywhere to start Christmas 🎄</div>
+<button id="snd">🔔 Sound</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const T=THREE,R=new T.WebGLRenderer({antialias:true,alpha:true});
@@ -404,15 +406,18 @@ let soundOn=false,tune=null;
 function playTune(){const N={C:523,D:587,E:659,F:698,G:784},beat=.26;let at=ac.currentTime+.05;
   'E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 E1 D1 D1 E1 D2 G2'.split(' ').forEach(n=>{
     const len=parseFloat(n.slice(1))*beat,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=N[n[0]];
-    g.gain.setValueAtTime(.07,at);g.gain.exponentialRampToValueAtTime(.001,at+len*.95);o.connect(g);g.connect(ac.destination);o.start(at);o.stop(at+len);at+=len});
+    g.gain.setValueAtTime(.04,at);g.gain.exponentialRampToValueAtTime(.001,at+len*.95);o.connect(g);g.connect(ac.destination);o.start(at);o.stop(at+len);at+=len});
   tune=setTimeout(()=>{if(soundOn)playTune()},(at-ac.currentTime+.6)*1000)}
 function speak(words){if(!soundOn||!window.speechSynthesis)return;speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(words);u.pitch=.4;u.rate=.85;u.volume=1;
+  const u=new SpeechSynthesisUtterance(words);u.pitch=.6;u.rate=.8;u.volume=1;
   const v=speechSynthesis.getVoices().find(v=>/male|david|daniel|george|ravi/i.test(v.name)&&!/female/i.test(v.name));if(v)u.voice=v;
   speechSynthesis.speak(u)}
 function music(on){soundOn=on;clearTimeout(tune);document.querySelector('#snd').textContent=on?'🔊 Sound on':'🔔 Sound';
-  if(on){wake().then(()=>{bells();playTune()});speak('Ho ho ho! Merry Christmas!')}else if(window.speechSynthesis)speechSynthesis.cancel()}
+  if(on){wake().then(()=>{bells();playTune()});speak('Ho ho ho! MERRY CHRISTMAS!')}else if(window.speechSynthesis)speechSynthesis.cancel()}
 document.querySelector('#snd').onclick=()=>music(!soundOn);
+let started=false;
+function start(){if(started)return;started=true;document.querySelector('#go').style.display='none';t=0;stage='';music(true)}
+document.querySelector('#go').onclick=start;addEventListener('keydown',start);
 const drops=VIL.map(([x,z],i)=>{const g=new T.Group();g.visible=false;scene.add(g);
   add(g,box(.8,.8,.8),[RED,0x2f6fde,0x9b4dca,GREEN,RED][i]);add(g,box(.84,.84,.16),GOLD);add(g,box(.16,.84,.84),GOLD);add(g,ring(.16,.06),GOLD,0,.5,0);return g});
 
@@ -477,7 +482,7 @@ const heartTex=(()=>{const c=document.createElement('canvas');c.width=c.height=6
 const hearts=[0,1,2,3,4].map(()=>{const h=new T.Sprite(new T.SpriteMaterial({map:heartTex,transparent:true,depthWrite:false}));scene.add(h);return h});
 const clock=new T.Clock(),col=new T.Color();
 (function loop(){
-  const dt=Math.min(clock.getDelta(),.05);t+=dt;const tm=performance.now()/1000;
+  const dt=Math.min(clock.getDelta(),.05);t+=dt;if(!started)t=0;const tm=performance.now()/1000;
   if(!wish&&t>13.7&&t<18){t=13.7;if(ask.style.display!=='block')ask.style.display='block'}
   const now=t<3.5?'build':t<6.5?'in':t<11?'walk':t<18?'gift':t<21.5?'kiss':t<24?'toDeer':t<26.5?'pat':t<30?'toHouse':t<32?'drop':t<34.5?'wave':t<38.5?'back':t<48?'deliver':t<52.5?'out':t<56?'gone':'end';
   let walk=0,reach=0,happy=false,wave=false,text='';
